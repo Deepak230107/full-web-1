@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AI PDF Chatbot</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 700px;
+            height: 700px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: #777;
+        }
+
+        .language-area {
+            padding: 10px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        #language {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        #chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .bot-message {
+            background: #eeeeee;
+            margin-right: auto;
+        }
+
+        .user-message {
+            background: #dbeafe;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        #question {
+            flex: 1;
+            padding: 13px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        #mic-button {
+            width: 50px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        #send-button {
+            padding: 13px 22px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        #voice-status {
+            padding: 0 15px 10px;
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+        }
+
+        @media (max-width: 750px) {
+
+            .chat-container {
+                width: 95%;
+                height: 90vh;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="chat-container">
+
+
+    <div class="header">
+
+        <h1>AI PDF Chatbot</h1>
+
+        <p>
+            Ask questions from your documents
+        </p>
+
+    </div>
+
+
+    <!-- Language selection -->
+
+    <div class="language-area">
+
+        <select id="language">
+
+            <option value="en-IN">
+                English
+            </option>
+
+            <option value="ta-IN">
+                Tamil
+            </option>
+
+            <option value="ml-IN">
+                Malayalam
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <!-- Chat messages -->
+
+    <div id="chat-box">
+
+        <div class="message bot-message">
+
+            Hello. Ask me anything about your documents.
+
+        </div>
+
+    </div>
+
+
+    <!-- Voice status -->
+
+    <div id="voice-status"></div>
+
+
+    <!-- Input -->
+
+    <div class="input-area">
+
+        <input
+            type="text"
+            id="question"
+            placeholder="Ask a question..."
+            autocomplete="off"
+        >
+
+        <button
+            id="mic-button"
+            onclick="startVoice()"
+            title="Voice input"
+        >
+            Mic
+        </button>
+
+        <button
+            id="send-button"
+            onclick="sendMessage()"
+        >
+            Send
+        </button>
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+
+    // ==========================================
+    // VOICE RECOGNITION
+    // ==========================================
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+
+    let recognition;
+
+
+    if (SpeechRecognition) {
+
+        recognition =
+            new SpeechRecognition();
+
+        recognition.continuous = false;
+
+        recognition.interimResults = false;
+
+    }
+
+
+    function startVoice() {
+
+
+        if (!recognition) {
+
+            alert(
+                "Voice recognition is not supported in this browser."
+            );
+
+            return;
+
+        }
+
+
+        // Get selected language
+
+        const language =
+            document.getElementById("language").value;
+
+
+        recognition.lang = language;
+
+
+        const status =
+            document.getElementById("voice-status");
+
+
+        status.textContent =
+            "Listening...";
+
+
+        recognition.start();
+
+
+        recognition.onresult = function(event) {
+
+
+            const transcript =
+                event.results[0][0].transcript;
+
+
+            document.getElementById(
+                "question"
+            ).value = transcript;
+
+
+            status.textContent =
+                "Voice converted to text.";
+
+        };
+
+
+        recognition.onerror = function(event) {
+
+            status.textContent =
+                "Voice recognition error: " +
+                event.error;
+
+        };
+
+
+        recognition.onend = function() {
+
+            setTimeout(function() {
+
+                status.textContent = "";
+
+            }, 2000);
+
+        };
+
+    }
+
+
+    // ==========================================
+    // SEND MESSAGE
+    // ==========================================
+
+    async function sendMessage() {
+
+
+        const input =
+            document.getElementById("question");
+
+
+        const chatBox =
+            document.getElementById("chat-box");
+
+
+        const sendButton =
+            document.getElementById("send-button");
+
+
+        const question =
+            input.value.trim();
+
+
+        if (!question) {
+
+            return;
+
+        }
+
+
+        // Show user question
+
+        const userMessage =
+            document.createElement("div");
+
+
+        userMessage.className =
+            "message user-message";
+
+
+        userMessage.textContent =
+            question;
+
+
+        chatBox.appendChild(
+            userMessage
+        );
+
+
+        input.value = "";
+
+
+        // Disable button
+
+        sendButton.disabled = true;
+
+        sendButton.textContent =
+            "Thinking...";
+
+
+        // Loading message
+
+        const loadingMessage =
+            document.createElement("div");
+
+
+        loadingMessage.className =
+            "message bot-message";
+
+
+        loadingMessage.textContent =
+            "Thinking...";
+
+
+        chatBox.appendChild(
+            loadingMessage
+        );
+
+
+        chatBox.scrollTop =
+            chatBox.scrollHeight;
+
+
+        try {
+
+
+            // Send question to FastAPI
+
+            const response =
+                await fetch(
+                    "http://127.0.0.1:8000/chat",
+                    {
+
+                        method: "POST",
+
+                        headers: {
+
+                            "Content-Type":
+                                "application/json"
+
+                        },
+
+                        body: JSON.stringify({
+
+                            question: question
+
+                        })
+
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Server error: " +
+                    response.status
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            loadingMessage.remove();
+
+
+            // Show AI answer
+
+            const botMessage =
+                document.createElement("div");
+
+
+            botMessage.className =
+                "message bot-message";
+
+
+            botMessage.textContent =
+                data.answer;
+
+
+            chatBox.appendChild(
+                botMessage
+            );
+
+
+        }
+
+        catch (error) {
+
+
+            loadingMessage.remove();
+
+
+            const errorMessage =
+                document.createElement("div");
+
+
+            errorMessage.className =
+                "message bot-message";
+
+
+            errorMessage.textContent =
+                "Unable to connect to the chatbot server.";
+
+
+            chatBox.appendChild(
+                errorMessage
+            );
+
+
+            console.error(error);
+
+        }
+
+
+        sendButton.disabled = false;
+
+        sendButton.textContent =
+            "Send";
+
+
+        chatBox.scrollTop =
+            chatBox.scrollHeight;
+
+    }
+
+
+    // ==========================================
+    // ENTER KEY
+    // ==========================================
+
+    document
+        .getElementById("question")
+        .addEventListener(
+            "keydown",
+            function(event) {
+
+                if (event.key === "Enter") {
+
+                    sendMessage();
+
+                }
+
+            }
+        );
+
+
+</script>
+
+
+</body>
+
+</html>
